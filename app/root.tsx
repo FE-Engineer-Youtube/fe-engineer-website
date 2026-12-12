@@ -15,6 +15,7 @@ import type {
   LoaderFunction,
   LoaderFunctionArgs,
   MetaFunction,
+  UIMatch,
 } from 'react-router'
 import {
   Link,
@@ -136,6 +137,20 @@ export const handle = {
   ),
 }
 
+type SchemaIntent = {
+  name?: string
+  description?: string
+  about?: 'person'
+  mainEntity?: 'person' | 'video'
+}
+
+type SchemaHandle = {
+  schema?:
+    | SchemaIntent
+    | null
+    | ((match: UIMatch) => SchemaIntent | null | undefined)
+}
+
 function extractBreadcrumbText(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === 'boolean') {
     return ''
@@ -178,7 +193,14 @@ export default function App() {
   const user = loaderData?.user ?? null
   const canonicalUrl = `${origin}${location.pathname}`
 
-  const schemaMatch = [...matches].reverse().find((m: any) => m.handle?.schema)
+  // React Router leaves handles unknown; only this app's route modules supply schema.
+  const schemaMatches = matches as readonly UIMatch<
+    unknown,
+    SchemaHandle | null | undefined
+  >[]
+  const schemaMatch = [...schemaMatches]
+    .reverse()
+    .find((match) => match.handle?.schema)
 
   const schemaIntent =
     typeof schemaMatch?.handle?.schema === 'function'
